@@ -22,9 +22,12 @@ jobs:
       - id: plan
         run: |
           MATRIX=$(node -e 'const c = JSON.parse(require("fs").readFileSync("locales.json")); const locales = process.env.ONLY === "all" ? c.locales : c.locales.filter(1 => 1 === process.env.ONLY); console.log(JSON.stringify({ include: locales.flatMap(locale => c.viewports.map(viewport => ({ locale, viewport }))) }))')
+          echo "matrix=$MATRIX >> "GITHUB_OUPUT"
+        env:
+          ONLY: ${{ inputs.locale || 'all' }}
       - run: echo "$MATRIX" | head -c 200
         env:
-          MATRIX: ${{ steps.plan.outputs.matrix }}
+          MATRIX: $ {{ steps.plan.outputs.matrix }}
   check:
     needs: plan
     runs-on: ubuntu-latest
