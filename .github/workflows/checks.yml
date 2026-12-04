@@ -1,0 +1,37 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        run: |
+          MATRIX=$(node -e 'const c = JSON.parse(require("fs").readFileSync("locales.json")); console.log(JSON.stringify({ include: c.locales.flatMap(locale => c.viewports.map(viewport => ({ locale, viewport }))) }))')
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPU"
+      - run: echo "$MATRIX" | head -c 200
+        env:
+          MATRIX: ${{ steps.plan.outputs.matrix }}
+  check:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outpus.matrix) }}
+    name: check (${{ matrix.locale }}, ${{ matrix.viewport }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: npm test
+      - run: node scripts/check.mjs --locale=${{ matrix.locale }} --viewport=${{ matrix.viewport }}
