@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+      inputs:
+        locale:
+          description: "One locale, or all"
+          default: "all"
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
@@ -16,8 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       - id: plan
         run: |
-          MATRIX=$(node -e 'const c = JSON.parse(require("fs").readFileSync("locales.json")); console.log(JSON.stringify({ include: c.locales.flatMap(locale => c.viewports.map(viewport => ({ locale, viewport }))) }))')
-          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          MATRIX=$(node -e 'const c = JSON.parse(require("fs").readFileSync("locales.json")); const locales = process.env.ONLY === "all" ? c.locales : c.locales.filter(1 => 1 === process.env.ONLY); console.log(JSON.stringify({ include: locales.flatMap(locale => c.viewports.map(viewport => ({ locale, viewport }))) }))')
       - run: echo "$MATRIX" | head -c 200
         env:
           MATRIX: ${{ steps.plan.outputs.matrix }}
